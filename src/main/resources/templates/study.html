@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Study | AI Study Assistant</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="app-layout">
+  <div th:replace="~{fragments/sidebar :: sidebar(${user})}"></div>
+
+  <main class="main-content">
+    <h1>📖 Study</h1>
+
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+    <form th:action="@{/study/generate}"
+          method="post"
+          enctype="multipart/form-data"
+          class="section-card">
+
+      <label>Upload File</label>
+      <input type="file" name="file" accept=".txt,.pdf" required>
+
+      <label>Language</label>
+      <select name="language">
+        <option value="English" th:selected="${selectedLanguage == 'English'}">English</option>
+        <option value="Russian" th:selected="${selectedLanguage == 'Russian'}">Russian</option>
+        <option value="Korean" th:selected="${selectedLanguage == 'Korean'}">Korean</option>
+        <option value="Spanish" th:selected="${selectedLanguage == 'Spanish'}">Spanish</option>
+        <option value="German" th:selected="${selectedLanguage == 'German'}">German</option>
+      </select>
+
+      <label>Study Mode</label>
+      <select name="mode">
+        <option value="Translate" th:selected="${selectedMode == 'Translate'}">Translate</option>
+        <option value="Explanation" th:selected="${selectedMode == 'Explanation'}">Explanation</option>
+        <option value="Summarize" th:selected="${selectedMode == 'Summarize'}">Summarize</option>
+        <option value="Key Points" th:selected="${selectedMode == 'Key Points'}">Key Points</option>
+      </select>
+
+      <button type="submit" class="primary-btn">Generate</button>
+    </form>
+
+    <form th:action="@{/study/reset}" method="post">
+      <button type="submit" class="secondary-btn">Reset</button>
+    </form>
+
+    <div th:if="${lastUploadedText != null and !#strings.isEmpty(lastUploadedText)}">
+      <h2>📂 File Analysis</h2>
+
+      <div class="metric-grid">
+        <div class="metric-card">
+          <div class="metric-title">Word Count</div>
+          <div class="metric-value" th:text="${#strings.arraySplit(lastUploadedText, ' ').length}">0</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-title">Character Count</div>
+          <div class="metric-value" th:text="${#strings.length(lastUploadedText)}">0</div>
+        </div>
+      </div>
+
+      <details class="section-card">
+        <summary>Preview Extracted Text</summary>
+        <pre th:text="${#strings.abbreviate(lastUploadedText, 2000)}">preview</pre>
+      </details>
+    </div>
+
+    <div th:if="${lastResult != null and !#strings.isEmpty(lastResult)}">
+      <h2>📄 Result</h2>
+
+      <div class="result-box" th:text="${lastResult}">
+        Result text
+      </div>
+
+      <hr>
+
+      <h2>💬 Ask about this material</h2>
+
+      <div class="chat-box">
+        <div th:each="msg : ${chatHistory}"
+             th:class="${msg.role == 'user'} ? 'chat-message user-message' : 'chat-message assistant-message'">
+          <div class="chat-role" th:text="${msg.role == 'user'} ? 'You' : 'Assistant'">role</div>
+          <div class="chat-content" th:text="${msg.content}">message</div>
+        </div>
+      </div>
+
+      <form th:action="@{/study/chat}" method="post" class="chat-form">
+        <input type="text"
+               name="question"
+               placeholder="Ask something about the material..."
+               required>
+        <button type="submit" class="primary-btn">Send</button>
+      </form>
+
+      <div class="quick-actions">
+        <a th:href="@{/quiz}" class="action-link">Generate Quiz</a>
+        <a th:href="@{/flashcards}" class="action-link">Generate Flashcards</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

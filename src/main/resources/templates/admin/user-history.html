@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>User History | Admin</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="app-layout">
+    <div th:replace="~{fragments/sidebar :: sidebar(${user})}"></div>
+
+    <main class="main-content">
+        <h1>👤 User History</h1>
+
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+        <div class="admin-nav">
+            <a th:href="@{/admin}" class="action-link">Dashboard</a>
+            <a th:href="@{/admin/users}" class="action-link">Users</a>
+            <a th:href="@{/admin/history}" class="action-link">All History</a>
+        </div>
+
+        <div class="section-card">
+            <h2 th:text="${targetUser.email}">email</h2>
+            <p>
+                <b>Role:</b>
+                <span th:text="${targetUser.role}">role</span>
+            </p>
+
+            <p>
+                <b>History:</b>
+                <span th:text="${targetUser.historyCount}">0</span>
+                |
+                <b>Quiz Attempts:</b>
+                <span th:text="${targetUser.quizCount}">0</span>
+                |
+                <b>Flashcard Sets:</b>
+                <span th:text="${targetUser.flashcardSetCount}">0</span>
+            </p>
+        </div>
+
+        <section class="history-section">
+            <h2>📄 Normal History</h2>
+
+            <div th:if="${historyItems != null and #lists.isEmpty(historyItems)}" class="info-box">
+                No normal history for this user yet.
+            </div>
+
+            <details th:each="item : ${historyItems}" class="history-details">
+                <summary>
+                    <span th:text="${item.title != null ? item.title : 'Untitled'}">Title</span>
+                    <small>
+                        |
+                        <span th:text="${item.type}">type</span>
+                        |
+                        <span th:text="${item.date}">date</span>
+                    </small>
+                </summary>
+
+                <div class="history-card">
+                    <pre th:text="${item.content}">content</pre>
+
+                    <form th:action="@{/admin/user/{userId}/history/{historyId}/delete(userId=${targetUser.userId}, historyId=${item.id})}"
+                          method="post"
+                          data-confirm="Delete this history?">
+                        <button type="submit" class="danger-btn small-btn">Delete</button>
+                    </form>
+                </div>
+            </details>
+        </section>
+
+        <section class="history-section">
+            <h2>🧠 Quiz Reviews</h2>
+
+            <div th:if="${quizAttempts != null and #lists.isEmpty(quizAttempts)}" class="info-box">
+                No quiz reviews for this user yet.
+            </div>
+
+            <details th:each="attempt : ${quizAttempts}" class="history-details">
+                <summary>
+                    🧠
+                    <span th:text="${attempt.topicTitle}">Quiz Topic</span>
+                    <small>
+                        |
+                        Score:
+                        <span th:text="${attempt.score}">0</span>
+                        /
+                        <span th:text="${attempt.total}">0</span>
+                        —
+                        <span th:text="${attempt.percent}">0</span>%
+                        |
+                        <span th:text="${attempt.date}">date</span>
+                    </small>
+                </summary>
+
+                <div class="history-card">
+                    <p>
+                        <b>Difficulty:</b>
+                        <span th:text="${attempt.difficulty}">Easy</span>
+                        |
+                        <b>Language:</b>
+                        <span th:text="${attempt.language}">English</span>
+                    </p>
+
+                    <div th:each="detail, stat : ${attempt.details}" class="review-question">
+                        <h3>
+                            <span th:text="${stat.index + 1}">1</span>.
+                            <span th:text="${detail.question}">Question</span>
+                        </h3>
+
+                        <div th:if="${detail.selectedAnswer == null}" class="alert alert-warning">
+                            No answer selected
+                        </div>
+
+                        <div th:if="${detail.selectedAnswer != null and detail.correct == true}" class="alert alert-success">
+                            Your answer:
+                            <span th:text="${detail.selectedAnswer}">answer</span>
+                        </div>
+
+                        <div th:if="${detail.selectedAnswer != null and detail.correct == false}" class="alert alert-error">
+                            Your answer:
+                            <span th:text="${detail.selectedAnswer}">answer</span>
+                        </div>
+
+                        <div class="info-box">
+                            <b>Correct answer:</b>
+                            <span th:text="${detail.correctAnswer}">correct</span>
+                        </div>
+
+                        <p>
+                            <b>Explanation:</b>
+                            <span th:text="${detail.explanation}">explanation</span>
+                        </p>
+                    </div>
+
+                    <form th:action="@{/admin/user/{userId}/quiz/{attemptId}/delete(userId=${targetUser.userId}, attemptId=${attempt.id})}"
+                          method="post"
+                          data-confirm="Delete this quiz attempt?">
+                        <button type="submit" class="danger-btn small-btn">Delete This Quiz Attempt</button>
+                    </form>
+                </div>
+            </details>
+        </section>
+
+        <section class="history-section">
+            <h2>🗂 Flashcards Reviews</h2>
+
+            <div th:if="${flashcardsAttempts != null and #lists.isEmpty(flashcardsAttempts)}" class="info-box">
+                No flashcards reviews for this user yet.
+            </div>
+
+            <details th:each="attempt : ${flashcardsAttempts}" class="history-details">
+                <summary>
+                    🗂
+                    <span th:text="${attempt.topicTitle}">Flashcards Topic</span>
+                    <small>
+                        |
+                        Got it:
+                        <span th:text="${attempt.knownCount}">0</span>
+                        |
+                        Review again:
+                        <span th:text="${attempt.learningCount}">0</span>
+                        |
+                        <span th:text="${attempt.date}">date</span>
+                    </small>
+                </summary>
+
+                <div class="history-card">
+                    <p>
+                        <b>Language:</b>
+                        <span th:text="${attempt.language}">English</span>
+                        |
+                        <b>Total Cards:</b>
+                        <span th:text="${attempt.totalCards}">0</span>
+                    </p>
+
+                    <div th:each="card, stat : ${attempt.details}" class="review-question">
+                        <h3>
+                            <span th:text="${stat.index + 1}">1</span>.
+                            <span th:text="${card.front}">front</span>
+                        </h3>
+
+                        <p th:text="${card.back}">back</p>
+
+                        <div th:if="${card.status == 'known'}" class="alert alert-success">
+                            Status: Got it
+                        </div>
+
+                        <div th:if="${card.status == 'learning'}" class="alert alert-warning">
+                            Status: Review again
+                        </div>
+
+                        <div th:if="${card.status != 'known' and card.status != 'learning'}" class="info-box">
+                            Status: New
+                        </div>
+                    </div>
+
+                    <form th:action="@{/admin/user/{userId}/flashcards/{attemptId}/delete(userId=${targetUser.userId}, attemptId=${attempt.id})}"
+                          method="post"
+                          data-confirm="Delete this flashcards attempt?">
+                        <button type="submit" class="danger-btn small-btn">Delete This Flashcards Attempt</button>
+                    </form>
+                </div>
+            </details>
+        </section>
+
+    </main>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

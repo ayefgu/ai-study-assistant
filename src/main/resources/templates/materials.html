@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Materials | Admin</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="app-layout">
+    <div th:replace="~{fragments/sidebar :: sidebar(${user})}"></div>
+
+    <main class="main-content">
+        <h1>📚 Study Materials</h1>
+
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+        <div class="admin-nav">
+            <a th:href="@{/admin}" class="action-link">Dashboard</a>
+            <a th:href="@{/admin/users}" class="action-link">Users</a>
+            <a th:href="@{/admin/history}" class="action-link">All History</a>
+            <a th:href="@{/admin/materials}" class="action-link">Materials</a>
+        </div>
+
+        <form th:action="@{/admin/materials/upload}"
+              method="post"
+              enctype="multipart/form-data"
+              class="section-card">
+
+            <h2>Upload Material to DB</h2>
+
+            <label>Title</label>
+            <input type="text"
+                   name="title"
+                   placeholder="Example: TOPIK 2 Essential Vocabulary"
+                   required>
+
+            <label>Category</label>
+            <select name="category" required>
+                <option value="TOPIK">TOPIK</option>
+                <option value="Korean Vocabulary">Korean Vocabulary</option>
+                <option value="Korean Grammar">Korean Grammar</option>
+                <option value="Java">Java</option>
+                <option value="Python">Python</option>
+                <option value="SQL">SQL</option>
+                <option value="Linux">Linux</option>
+                <option value="Exam Preparation">Exam Preparation</option>
+                <option value="Other">Other</option>
+            </select>
+
+            <label>Tags</label>
+            <input type="text"
+                   name="tags"
+                   placeholder="Example: topik, korean, vocabulary, level2">
+
+            <label>Upload TXT/PDF</label>
+            <input type="file" name="file" accept=".txt,.pdf">
+
+            <label>Or Paste Material Text</label>
+            <textarea name="content"
+                      rows="10"
+                      placeholder="Paste study material here..."></textarea>
+
+            <button type="submit" class="primary-btn">Save Material</button>
+        </form>
+
+        <section class="materials-list">
+            <h2>Saved Materials</h2>
+
+            <div th:if="${materials == null or #lists.isEmpty(materials)}" class="info-box">
+                No materials uploaded yet.
+            </div>
+
+            <details th:each="material : ${materials}" class="material-card">
+                <summary>
+                    📘
+                    <span th:text="${material.title}">Title</span>
+                    <small>
+                        |
+                        <span th:text="${material.category}">Category</span>
+                        |
+                        <span th:text="${material.createdAt}">date</span>
+                    </small>
+                </summary>
+
+                <div class="material-body">
+                    <p>
+                        <b>Tags:</b>
+                        <span th:text="${material.tags}">tags</span>
+                    </p>
+
+                    <p>
+                        <b>Uploaded by:</b>
+                        <span th:text="${material.uploadedByEmail}">admin</span>
+                    </p>
+
+                    <pre th:text="${material.contentPreview}">preview</pre>
+
+                    <form th:action="@{/admin/materials/delete/{id}(id=${material.id})}"
+                          method="post"
+                          data-confirm="Delete this material?">
+                        <button type="submit" class="danger-btn small-btn">Delete Material</button>
+                    </form>
+                </div>
+            </details>
+        </section>
+
+    </main>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

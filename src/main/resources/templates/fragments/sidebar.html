@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<script th:src="@{/js/main.js}"></script>
+<body>
+
+<div th:fragment="sidebar(user)" class="sidebar">
+    <div class="sidebar-title">📚 AI Study Assistant</div>
+
+    <div class="info-card">
+        <b>User:</b>
+        <span th:text="${user.username}">user</span>
+        <br>
+        <b>Role:</b>
+        <span th:text="${user.role}">role</span>
+    </div>
+
+    <nav class="sidebar-nav">
+        <a th:href="@{/home}">🏠 Home</a>
+
+        <div th:if="${!user.admin}">
+            <a th:href="@{/study}">📖 Study</a>
+            <a th:href="@{/study-plan}">📚 Study Plan</a>
+            <a th:href="@{/quiz}">🧠 Quiz</a>
+            <a th:href="@{/flashcards}">🗂 Flashcards</a>
+            <a th:href="@{/history}">📜 History</a>
+        </div>
+
+        <div th:if="${user.admin}">
+            <a th:href="@{/admin}">🛠 Admin</a>
+        </div>
+
+        <a th:href="@{/settings}">⚙️ Settings</a>
+    </nav>
+
+    <form th:action="@{/logout}" method="post">
+        <button type="submit" class="logout-btn">Logout</button>
+    </form>
+</div>
+
+</body>
+</html>

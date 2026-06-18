@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Home | AI Study Assistant</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head><script th:src="@{/js/main.js}"></script>
+<body>
+
+<div class="app-layout">
+    <div th:replace="~{fragments/sidebar :: sidebar(${user})}"></div>
+
+    <main class="main-content">
+        <h1>🏠 Home</h1>
+
+        <div class="section-card">
+            <h3>
+                Welcome,
+                <span th:text="${user.username}">user</span>
+                👋
+            </h3>
+            <p>
+                Role:
+                <b th:text="${user.role}">role</b>
+            </p>
+        </div>
+
+        <h2>📚 How the system works</h2>
+
+        <div class="info-box">
+            <ol>
+                <li>Upload study material in <b>Study</b></li>
+                <li>Choose learning mode: translate, explanation, summary, key points</li>
+                <li>Get AI-generated result</li>
+                <li>Ask follow-up questions about the material</li>
+                <li>Generate Quiz to test your knowledge</li>
+                <li>Generate Flashcards to memorize key concepts</li>
+                <li>Review everything later in History</li>
+            </ol>
+        </div>
+
+        <h2>🚀 Main Features</h2>
+
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h3>📖 Study</h3>
+                <p>Upload file, analyze, translate, summarize and understand deeply.</p>
+            </div>
+
+            <div class="feature-card">
+                <h3>🧠 Quiz</h3>
+                <p>Generate tests with difficulty levels and track performance.</p>
+            </div>
+
+            <div class="feature-card">
+                <h3>🗂 Flashcards</h3>
+                <p>Create smart flashcards and mark them as known or learning.</p>
+            </div>
+
+            <div class="feature-card">
+                <h3>📜 History</h3>
+                <p>Save your study, quiz and flashcards progress.</p>
+            </div>
+        </div>
+
+        <div th:if="${user.admin}" class="warning-box">
+            <h3>🛠 Admin Panel Enabled</h3>
+            <p>You can monitor users, view history, and analyze quiz/flashcards usage.</p>
+        </div>
+    </main>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Log In | AI Study Assistant</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head><script th:src="@{/js/main.js}"></script>
+<body class="auth-body">
+
+<div class="auth-wrapper">
+    <div class="auth-main-title">AI Study Assistant</div>
+
+    <div class="auth-switch">
+        <a th:href="@{/login}" class="auth-switch-btn active">Log In</a>
+        <a th:href="@{/register}" class="auth-switch-btn">Sign Up</a>
+    </div>
+
+    <div class="auth-mode-box">
+        <div class="auth-title">Welcome Back 👋</div>
+        <div class="auth-subtitle">Enter your email and password to continue.</div>
+    </div>
+
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+    <form th:action="@{/login}" method="post" th:object="${loginRequest}" class="auth-card">
+        <label>Email</label>
+        <input type="email" th:field="*{email}" placeholder="Enter your email" required>
+
+        <label>Password</label>
+        <input type="password" th:field="*{password}" placeholder="Enter your password" required>
+
+        <button type="submit" class="primary-btn">🔐 Log In</button>
+    </form>
+
+    <form th:action="@{/guest}" method="post" class="guest-form">
+        <button type="submit" class="secondary-btn">Continue as Guest</button>
+    </form>
+</div>
+
+</body>
+</html>

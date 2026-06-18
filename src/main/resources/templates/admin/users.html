@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Users | Admin</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="app-layout">
+    <div th:replace="~{fragments/sidebar :: sidebar(${user})}"></div>
+
+    <main class="main-content">
+        <h1>👥 User Management</h1>
+
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+        <div class="admin-nav">
+            <a th:href="@{/admin}" class="action-link">Dashboard</a>
+            <a th:href="@{/admin/users}" class="action-link">Users</a>
+            <a th:href="@{/admin/history}" class="action-link">All History</a>
+        </div>
+
+        <form th:action="@{/admin/users}" method="get" class="section-card search-form">
+            <label>Search by email</label>
+            <input type="text" name="search" th:value="${search}" placeholder="example@email.com">
+            <button type="submit" class="primary-btn">Search</button>
+        </form>
+
+        <div th:if="${#lists.isEmpty(users)}" class="info-box">
+            No matching users found.
+        </div>
+
+        <div th:each="u : ${users}" class="admin-user-card">
+            <h3 th:text="${u.email}">email</h3>
+
+            <p>
+                <b>Role:</b>
+                <span th:text="${u.role}">role</span>
+            </p>
+
+            <p>
+                <b>History:</b>
+                <span th:text="${u.historyCount}">0</span>
+                |
+                <b>Quiz Attempts:</b>
+                <span th:text="${u.quizCount}">0</span>
+                |
+                <b>Flashcard Sets:</b>
+                <span th:text="${u.flashcardSetCount}">0</span>
+            </p>
+
+            <div class="admin-actions">
+                <a th:href="@{/admin/user/{id}(id=${u.userId})}" class="action-link">
+                    Open User History
+                </a>
+
+                <form th:if="${u.role != 'admin'}"
+                      th:action="@{/admin/users/{id}/make-admin(id=${u.userId})}"
+                      method="post"
+                      data-confirm="Change this user role to admin?">
+                    <button type="submit" class="primary-btn">Make Admin</button>
+                </form>
+
+                <div th:if="${u.role == 'admin'}" class="info-box">
+                    This user already has admin rights.
+                </div>
+
+                <form th:if="${u.email != 'admin@gmail.com'}"
+                      th:action="@{/admin/users/{id}/delete(id=${u.userId})}"
+                      method="post"
+                      data-confirm="Delete this user and all related data?">
+                    <button type="submit" class="danger-btn">Delete User</button>
+                </form>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

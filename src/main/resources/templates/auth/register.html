@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Sign Up | AI Study Assistant</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head><script th:src="@{/js/main.js}"></script>
+<body class="auth-body">
+
+<div class="auth-wrapper">
+    <div class="auth-main-title">AI Study Assistant</div>
+
+    <div class="auth-switch">
+        <a th:href="@{/login}" class="auth-switch-btn">Log In</a>
+        <a th:href="@{/register}" class="auth-switch-btn active">Sign Up</a>
+    </div>
+
+    <div class="auth-mode-box">
+        <div class="auth-title">Create Your Account ✨</div>
+        <div class="auth-subtitle">Fill in the form below to create your account.</div>
+    </div>
+
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+    <form th:action="@{/register}" method="post" th:object="${registerRequest}" class="auth-card">
+        <label>Email</label>
+        <input type="email" th:field="*{email}" placeholder="Enter your email" required>
+
+        <label>Password</label>
+        <input type="password" th:field="*{password}" placeholder="Enter your password" required>
+
+        <label>Confirm Password</label>
+        <input type="password" th:field="*{confirmPassword}" placeholder="Re-enter your password" required>
+
+        <button type="submit" class="primary-btn">📝 Create Account</button>
+    </form>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Study Plan | AI Study Assistant</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="app-layout">
+    <div th:replace="~{fragments/sidebar :: sidebar(${user})}"></div>
+
+    <main class="main-content">
+        <h1>🗓 Study Plan</h1>
+
+        <div th:if="${guestMessage}" class="warning-box" th:text="${guestMessage}"></div>
+
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+        <div th:if="${guestMessage == null}">
+
+            <form th:action="@{/study-plan/create}" method="post" class="section-card">
+                <h2>Create AI Study Roadmap</h2>
+
+                <label>Topic</label>
+                <input type="text"
+                       name="topic"
+                       placeholder="Example: Java Spring Boot, SQL, Python..."
+                       required>
+
+                <label>Goal</label>
+                <textarea name="goal"
+                          rows="4"
+                          placeholder="Example: I want to understand Spring Boot basics and build a small web app."
+                          required></textarea>
+
+                <label>Language</label>
+                <select name="language">
+                    <option value="English">English</option>
+                    <option value="Russian">Russian</option>
+                    <option value="Korean">Korean</option>
+                    <option value="Spanish">Spanish</option>
+                    <option value="German">German</option>
+                </select>
+
+                <label>Duration Weeks</label>
+                <input type="number"
+                       name="durationWeeks"
+                       min="1"
+                       max="12"
+                       value="4"
+                       required>
+
+                <label>Sessions Per Week</label>
+                <input type="number"
+                       name="sessionsPerWeek"
+                       min="1"
+                       max="7"
+                       value="3"
+                       required>
+
+                <label>Hours Per Session</label>
+                <input type="number"
+                       name="hoursPerDay"
+                       min="0.5"
+                       max="8"
+                       step="0.5"
+                       value="1.5"
+                       required>
+
+                <button type="submit" class="primary-btn">Generate Study Plan</button>
+            </form>
+
+            <section class="study-plan-list">
+                <h2>Your Study Plans</h2>
+
+                <div th:if="${plans == null or #lists.isEmpty(plans)}" class="info-box">
+                    No study plans yet.
+                </div>
+
+                <details th:each="plan : ${plans}" class="study-plan-card" open>
+                    <summary>
+                        <span th:text="${plan.topic}">Topic</span>
+                        <small>
+                            |
+                            <span th:text="${plan.progress}">0</span>%
+                            |
+                            <span th:text="${plan.status}">active</span>
+                        </small>
+                    </summary>
+
+                    <div class="study-plan-body">
+                        <p>
+                            <b>Goal:</b>
+                            <span th:text="${plan.goal}">goal</span>
+                        </p>
+
+                        <p>
+                            <b>Duration:</b>
+                            <span th:text="${plan.durationWeeks}">4</span>
+                            weeks |
+                            <b>Sessions:</b>
+                            <span th:text="${plan.sessionsPerWeek}">3</span>
+                            per week |
+                            <b>Hours:</b>
+                            <span th:text="${plan.hoursPerDay}">1.5</span>
+                        </p>
+
+                        <div class="progress-bar">
+                            <div class="progress-fill" th:style="'width:' + ${plan.progress} + '%'"></div>
+                        </div>
+
+                        <div class="task-list">
+                            <div th:each="task : ${plan.tasks}"
+                                 class="task-card"
+                                 th:classappend="${task.completed} ? ' completed-task' : ''">
+
+                                <div>
+                                    <h3>
+                                        Week
+                                        <span th:text="${task.weekNumber}">1</span>,
+                                        Day
+                                        <span th:text="${task.dayNumber}">1</span>:
+                                        <span th:text="${task.title}">Task title</span>
+                                    </h3>
+
+                                    <p th:text="${task.description}">Task description</p>
+                                </div>
+
+                                <div class="task-actions study-task-actions">
+
+                                    <form th:action="@{/study-plan/task/{id}/study(id=${task.id})}" method="post">
+                                        <input type="hidden" name="language" value="English">
+                                        <button type="submit" class="task-action-btn">
+                                            📖 Create Study Material
+                                        </button>
+                                    </form>
+
+                                    <form th:action="@{/study-plan/task/{id}/flashcards(id=${task.id})}" method="post">
+                                        <input type="hidden" name="language" value="English">
+                                        <button type="submit" class="task-action-btn">
+                                            🗂 Prepare Flashcards
+                                        </button>
+                                    </form>
+
+                                    <form th:action="@{/study-plan/task/{id}/quiz(id=${task.id})}" method="post">
+                                        <input type="hidden" name="language" value="English">
+                                        <button type="submit" class="task-action-btn">
+                                            🧠 Prepare Quiz
+                                        </button>
+                                    </form>
+
+                                    <form th:if="${!task.completed}"
+                                          th:action="@{/study-plan/task/{id}/complete(id=${task.id})}"
+                                          method="post">
+                                        <button type="submit" class="success-btn">
+                                            ✅ Mark Done
+                                        </button>
+                                    </form>
+
+                                    <form th:if="${task.completed}"
+                                          th:action="@{/study-plan/task/{id}/reopen(id=${task.id})}"
+                                          method="post">
+                                        <button type="submit" class="warning-btn">
+                                            ↩ Reopen
+                                        </button>
+                                    </form>
+
+                                </div>
+                            </div>
+                        </div>
+
+                        <form th:action="@{/study-plan/delete/{id}(id=${plan.id})}"
+                              method="post"
+                              data-confirm="Delete this study plan?">
+                            <button type="submit" class="danger-btn">Delete Study Plan</button>
+                        </form>
+                    </div>
+                </details>
+            </section>
+
+        </div>
+    </main>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

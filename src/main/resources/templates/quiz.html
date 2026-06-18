@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Quiz | AI Study Assistant</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="app-layout">
+    <div th:replace="~{fragments/sidebar :: sidebar(${user})}"></div>
+
+    <main class="main-content">
+        <h1>🧠 Quiz</h1>
+
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+        <form th:action="@{/quiz/generate}"
+              method="post"
+              enctype="multipart/form-data"
+              class="section-card">
+
+            <h2>🚀 Generate Quiz</h2>
+
+            <div th:if="${hasStudyMaterial}" class="info-box">
+                <label class="checkbox-label">
+                    <input type="checkbox" name="useStudyMaterial" value="yes">
+                    Use last uploaded Study material
+                </label>
+            </div>
+
+            <label>Upload File</label>
+            <input type="file" name="file" accept=".txt,.pdf">
+
+            <label>Language</label>
+            <select name="language">
+                <option value="English" th:selected="${selectedLanguage == 'English'}">English</option>
+                <option value="Russian" th:selected="${selectedLanguage == 'Russian'}">Russian</option>
+                <option value="Korean" th:selected="${selectedLanguage == 'Korean'}">Korean</option>
+                <option value="Spanish" th:selected="${selectedLanguage == 'Spanish'}">Spanish</option>
+                <option value="German" th:selected="${selectedLanguage == 'German'}">German</option>
+            </select>
+
+            <label>Questions</label>
+            <input type="number"
+                   name="questionCount"
+                   min="1"
+                   max="20"
+                   th:value="${questionCount}">
+
+            <label>Difficulty</label>
+            <select name="difficulty">
+                <option value="Easy" th:selected="${selectedDifficulty == 'Easy'}">Easy</option>
+                <option value="Medium" th:selected="${selectedDifficulty == 'Medium'}">Medium</option>
+                <option value="Hard" th:selected="${selectedDifficulty == 'Hard'}">Hard</option>
+            </select>
+
+            <button type="submit" class="primary-btn">🚀 Generate Quiz</button>
+        </form>
+
+        <form th:action="@{/quiz/reset}" method="post" data-confirm="Reset current quiz?">
+            <button type="submit" class="secondary-btn">Reset Quiz</button>
+        </form>
+
+        <div th:if="${activeQuiz != null}" class="quiz-section">
+            <h2>✍ Current Quiz</h2>
+
+            <div class="section-card">
+                <p>
+                    <b>Difficulty:</b>
+                    <span th:text="${activeQuiz.difficulty}">Easy</span>
+                </p>
+                <p>
+                    <b>Language:</b>
+                    <span th:text="${activeQuiz.language}">English</span>
+                </p>
+                <p>
+                    <b>Total Questions:</b>
+                    <span th:text="${activeQuiz.total}">0</span>
+                </p>
+            </div>
+
+            <div th:if="${activeQuiz.checked}" class="score-box">
+                <h2>
+                    Score:
+                    <span th:text="${activeQuiz.score}">0</span>
+                    /
+                    <span th:text="${activeQuiz.total}">0</span>
+                    —
+                    <span th:text="${activeQuiz.percent}">0</span>%
+                </h2>
+                <p th:text="${activeQuiz.feedbackMessage}">Feedback</p>
+            </div>
+
+            <form th:action="@{/quiz/check}" method="post" class="quiz-form">
+
+                <div th:each="q, qStat : ${activeQuiz.quizData}" class="question-card">
+                    <h3>
+                        <span th:text="${qStat.index + 1}">1</span>.
+                        <span th:text="${q.question}">Question</span>
+                    </h3>
+
+                    <div class="options-list">
+                        <label th:each="opt : ${q.options}" class="option-item">
+                            <input type="radio"
+                                   th:name="'answer_' + ${qStat.index}"
+                                   th:value="${opt}"
+                                   th:checked="${activeQuiz.answers[qStat.index] == opt}"
+                                   th:disabled="${activeQuiz.checked}">
+                            <span th:text="${opt}">Option</span>
+                        </label>
+                    </div>
+
+                    <div th:if="${activeQuiz.checked}" class="review-box">
+                        <div th:with="selected=${activeQuiz.answers[qStat.index]}">
+
+                            <div th:if="${selected == null}" class="alert alert-warning">
+                                No answer selected
+                            </div>
+
+                            <div th:if="${selected != null and selected.startsWith(q.answer)}" class="alert alert-success">
+                                Correct: <span th:text="${selected}">answer</span>
+                            </div>
+
+                            <div th:if="${selected != null and !selected.startsWith(q.answer)}" class="alert alert-error">
+                                Your answer:
+                                <span th:text="${selected}">answer</span>
+                            </div>
+                        </div>
+
+                        <div class="info-box">
+                            <b>Correct answer:</b>
+                            <span th:each="opt : ${q.options}"
+                                  th:if="${opt.startsWith(q.answer)}"
+                                  th:text="${opt}">
+                                correct
+                            </span>
+                        </div>
+
+                        <p>
+                            <b>Explanation:</b>
+                            <span th:text="${q.explanation}">explanation</span>
+                        </p>
+                    </div>
+                </div>
+
+                <button th:if="${!activeQuiz.checked}" type="submit" class="primary-btn">
+                    Check Answers
+                </button>
+            </form>
+        </div>
+    </main>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

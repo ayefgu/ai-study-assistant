@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard | AI Study Assistant</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="app-layout">
+    <div th:replace="~{fragments/sidebar :: sidebar(${user})}"></div>
+
+    <main class="main-content">
+        <h1>🛠 Admin Dashboard</h1>
+
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+        <div class="admin-nav">
+            <a th:href="@{/admin}" class="action-link">Dashboard</a>
+            <a th:href="@{/admin/users}" class="action-link">Users</a>
+            <a th:href="@{/admin/history}" class="action-link">All History</a>
+        </div>
+
+        <h2>Dashboard Overview</h2>
+
+        <div class="metric-grid admin-metrics">
+            <div class="metric-card">
+                <div class="metric-title">Total Users</div>
+                <div class="metric-value" th:text="${stats.totalUsers}">0</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-title">Total History</div>
+                <div class="metric-value" th:text="${stats.totalHistory}">0</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-title">Total Quiz Attempts</div>
+                <div class="metric-value" th:text="${stats.totalQuizAttempts}">0</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-title">Avg Quiz Score</div>
+                <div class="metric-value">
+                    <span th:text="${stats.avgQuizScore}">0</span>%
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-title">Flashcard Sets</div>
+                <div class="metric-value" th:text="${stats.totalFlashcardSets}">0</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-title">Visible Users</div>
+                <div class="metric-value" th:text="${#lists.size(users)}">0</div>
+            </div>
+        </div>
+
+        <div class="info-box">
+            This dashboard shows the main system statistics.
+        </div>
+    </main>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

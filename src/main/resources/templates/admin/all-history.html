@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>All History | Admin</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="app-layout">
+    <div th:replace="~{fragments/sidebar :: sidebar(${user})}"></div>
+
+    <main class="main-content">
+        <h1>📜 All History</h1>
+
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+        <div class="admin-nav">
+            <a th:href="@{/admin}" class="action-link">Dashboard</a>
+            <a th:href="@{/admin/users}" class="action-link">Users</a>
+            <a th:href="@{/admin/history}" class="action-link">All History</a>
+        </div>
+
+        <div th:if="${historyItems != null and #lists.isEmpty(historyItems)}" class="info-box">
+            No history records found.
+        </div>
+
+        <details th:each="item : ${historyItems}" class="history-details">
+            <summary>
+                <span th:text="${item.title != null ? item.title : 'Untitled'}">Title</span>
+                <small>
+                    |
+                    <span th:text="${item.type}">type</span>
+                    |
+                    <span th:text="${item.date}">date</span>
+                </small>
+            </summary>
+
+            <div class="history-card">
+                <pre th:text="${item.content}">content</pre>
+
+                <p th:if="${item.score != null}">
+                    <b>Saved Score:</b>
+                    <span th:text="${item.score}">score</span>
+                </p>
+
+                <form th:action="@{/admin/history/{id}/delete(id=${item.id})}"
+                      method="post"
+                      data-confirm="Delete this history record?">
+                    <button type="submit" class="danger-btn small-btn">Delete</button>
+                </form>
+            </div>
+        </details>
+    </main>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Settings | AI Study Assistant</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head><script th:src="@{/js/main.js}"></script>
+<body>
+
+<div class="app-layout">
+    <div th:replace="~{fragments/sidebar :: sidebar(${user})}"></div>
+
+    <main class="main-content">
+        <h1>⚙️ Settings</h1>
+
+        <div class="section-card">
+            <p>
+                <b>Current User:</b>
+                <span th:text="${user.username}">user</span>
+            </p>
+            <p>
+                <b>Email:</b>
+                <span th:text="${user.email}">email</span>
+            </p>
+            <p>
+                <b>Role:</b>
+                <span th:text="${user.role}">role</span>
+            </p>
+        </div>
+
+        <h3>Session Info</h3>
+        <p>You can logout safely from this page.</p>
+
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="danger-btn">Logout</button>
+        </form>
+    </main>
+</div>
+
+</body>
+</html>

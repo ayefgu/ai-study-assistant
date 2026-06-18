@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Flashcards | AI Study Assistant</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="app-layout">
+  <div th:replace="~{fragments/sidebar :: sidebar(${user})}"></div>
+
+  <main class="main-content">
+    <h1>🗂 Flashcards</h1>
+
+    <div th:if="${guestMessage}" class="warning-box" th:text="${guestMessage}"></div>
+
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+    <div th:if="${guestMessage == null}">
+
+      <form th:action="@{/flashcards/generate}"
+            method="post"
+            enctype="multipart/form-data"
+            class="section-card">
+
+        <h2>Generate Flashcards</h2>
+
+        <div th:if="${hasStudyMaterial}" class="info-box">
+          <label class="checkbox-label">
+            <input type="checkbox" name="useStudyMaterial" value="yes">
+            Use last uploaded Study material
+          </label>
+        </div>
+
+        <label>Upload File</label>
+        <input type="file" name="file" accept=".txt,.pdf">
+
+        <label>Language</label>
+        <select name="language">
+          <option value="English" th:selected="${selectedLanguage == 'English'}">English</option>
+          <option value="Russian" th:selected="${selectedLanguage == 'Russian'}">Russian</option>
+          <option value="Korean" th:selected="${selectedLanguage == 'Korean'}">Korean</option>
+          <option value="Spanish" th:selected="${selectedLanguage == 'Spanish'}">Spanish</option>
+          <option value="German" th:selected="${selectedLanguage == 'German'}">German</option>
+        </select>
+
+        <label>Number of Flashcards</label>
+        <input type="number"
+               name="cardCount"
+               min="1"
+               max="20"
+               th:value="${cardCount}">
+
+        <button type="submit" class="primary-btn">Generate Flashcards</button>
+      </form>
+
+      <form th:action="@{/flashcards/reset}" method="post" data-confirm="Reset current flashcards?">
+        <button type="submit" class="secondary-btn">Reset Flashcards</button>
+      </form>
+
+      <div th:if="${activeSet != null}" class="flashcards-section">
+
+        <div th:if="${!activeSet.finished}">
+          <h2>
+            Card
+            <span th:text="${activeSet.index + 1}">1</span>
+            /
+            <span th:text="${activeSet.totalCards}">0</span>
+          </h2>
+
+          <div class="flip-card" id="flashcardFlip">
+            <div class="flip-card-inner">
+
+              <div class="flip-card-front">
+                <div class="flashcard-label">Front</div>
+                <div class="flashcard-text" th:text="${activeSet.currentCard.front}">
+                  front
+                </div>
+                <div class="flip-hint">Click the card to see the answer</div>
+              </div>
+
+              <div class="flip-card-back">
+                <div class="flashcard-label">Back</div>
+                <div class="flashcard-text" th:text="${activeSet.currentCard.back}">
+                  back
+                </div>
+                <div class="flip-hint">Click again to return to question</div>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="flashcard-actions">
+            <form th:action="@{/flashcards/mark}" method="post">
+              <input type="hidden" name="status" value="learning">
+              <button type="submit" class="warning-btn">Review again</button>
+            </form>
+
+            <form th:action="@{/flashcards/mark}" method="post">
+              <input type="hidden" name="status" value="known">
+              <button type="submit" class="success-btn">Got it</button>
+            </form>
+          </div>
+        </div>
+
+        <div th:if="${activeSet.finished}" class="score-box">
+          <h2>Finished 🎉</h2>
+
+          <p>
+            <b>Total Cards:</b>
+            <span th:text="${activeSet.totalCards}">0</span>
+          </p>
+
+          <p>
+            <b>Got it:</b>
+            <span th:text="${activeSet.knownCount}">0</span>
+          </p>
+
+          <p>
+            <b>Review again:</b>
+            <span th:text="${activeSet.learningCount}">0</span>
+          </p>
+
+          <div th:if="${activeSet.knownCount == activeSet.totalCards}" class="alert alert-success">
+            🔥 Nice. You nailed all the flashcards.
+          </div>
+
+          <div th:if="${activeSet.knownCount >= activeSet.learningCount and activeSet.knownCount != activeSet.totalCards}"
+               class="alert alert-success">
+            ✅ Good job. You know a solid part already.
+          </div>
+
+          <div th:if="${activeSet.knownCount < activeSet.learningCount}" class="alert alert-warning">
+            📚 Not bad. Review again cards are your next progress.
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

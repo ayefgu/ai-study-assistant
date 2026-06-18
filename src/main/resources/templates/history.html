@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>History | AI Study Assistant</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head><script th:src="@{/js/main.js}"></script>
+<body>
+
+<div class="app-layout">
+    <div th:replace="~{fragments/sidebar :: sidebar(${user})}"></div>
+
+    <main class="main-content">
+        <h1>📜 History</h1>
+
+        <div th:if="${guestMessage}" class="warning-box" th:text="${guestMessage}"></div>
+
+        <div th:if="${historyItems != null and #lists.isEmpty(historyItems)}" class="info-box">
+            No history yet.
+        </div>
+
+        <form th:action="@{/history/clear}"
+              method="post"
+              data-confirm="Delete all history?">
+            <button type="submit" class="danger-btn">Clear All History</button>
+        </form>
+
+        <div th:each="item : ${historyItems}" class="history-card">
+            <div class="history-header">
+                <h3 th:text="${item.title != null ? item.title : 'Untitled'}">Title</h3>
+                <span th:text="${item.date}">date</span>
+            </div>
+
+            <p>
+                <b>Type:</b>
+                <span th:text="${item.type}">type</span>
+            </p>
+
+            <pre th:text="${item.content}">content</pre>
+
+            <p th:if="${item.score != null}">
+                <b>Score:</b>
+                <span th:text="${item.score}">score</span>
+            </p>
+
+            <form th:action="@{/history/delete/{id}(id=${item.id})}"
+                  method="post"
+                  data-confirm="Delete this history item?">
+                <button type="submit" class="danger-btn small-btn">Delete</button>
+            </form>
+        </div>
+    </main>
+</div>
+
+</body>
+</html>
