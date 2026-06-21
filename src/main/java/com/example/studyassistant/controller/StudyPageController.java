@@ -2,9 +2,10 @@ package com.example.studyassistant.controller;
 
 import com.example.studyassistant.dto.ChatMessageDto;
 import com.example.studyassistant.dto.UserSessionDto;
+import com.example.studyassistant.entity.User;
+import com.example.studyassistant.repository.UserRepository;
 import com.example.studyassistant.security.SessionUtil;
 import com.example.studyassistant.service.FileTextExtractorService;
-import com.example.studyassistant.service.HistoryService;
 import com.example.studyassistant.service.StudyPageService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
@@ -22,16 +23,16 @@ public class StudyPageController {
 
     private final FileTextExtractorService fileTextExtractorService;
     private final StudyPageService studyPageService;
-    private final HistoryService historyService;
+    private final UserRepository userRepository;
 
     public StudyPageController(
             FileTextExtractorService fileTextExtractorService,
             StudyPageService studyPageService,
-            HistoryService historyService
+            UserRepository userRepository
     ) {
         this.fileTextExtractorService = fileTextExtractorService;
         this.studyPageService = studyPageService;
-        this.historyService = historyService;
+        this.userRepository = userRepository;
     }
 
     @GetMapping
@@ -57,6 +58,48 @@ public class StudyPageController {
         return "study";
     }
 
+    @PostMapping("/topic")
+    public String generateByTopic(
+            @RequestParam("topic") String topic,
+            @RequestParam("language") String language,
+            HttpSession session,
+            RedirectAttributes redirectAttributes
+    ) {
+        UserSessionDto loginUser = SessionUtil.getLoginUser(session);
+
+        if (loginUser == null) {
+            return "redirect:/login";
+        }
+
+        if (loginUser.isAdmin()) {
+            return "redirect:/admin";
+        }
+
+        try {
+            User dbUser = getDbUserIfNotGuest(loginUser);
+
+            String result = studyPageService.generateStudyByTopic(
+                    dbUser,
+                    topic,
+                    language
+            );
+
+            session.setAttribute("lastUploadedText", result);
+            session.setAttribute("lastUploadedFilename", "Topic: " + topic);
+            session.setAttribute("lastResult", result);
+            session.setAttribute("studyLanguage", language);
+            session.setAttribute("studyMode", "topic");
+            session.setAttribute("chatHistory", new ArrayList<ChatMessageDto>());
+
+            redirectAttributes.addFlashAttribute("success", "Study material generated from topic!");
+
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", "AI topic study error: " + e.getMessage());
+        }
+
+        return "redirect:/study";
+    }
+
     @PostMapping("/generate")
     public String generate(
             @RequestParam("file") MultipartFile file,
@@ -65,10 +108,14 @@ public class StudyPageController {
             HttpSession session,
             RedirectAttributes redirectAttributes
     ) {
-        UserSessionDto user = SessionUtil.getLoginUser(session);
+        UserSessionDto loginUser = SessionUtil.getLoginUser(session);
 
-        if (user == null) {
+        if (loginUser == null) {
             return "redirect:/login";
+        }
+
+        if (loginUser.isAdmin()) {
+            return "redirect:/admin";
         }
 
         try {
@@ -80,7 +127,14 @@ public class StudyPageController {
             }
 
             String normalizedMode = studyPageService.normalizeMode(mode);
-            String result = studyPageService.generateStudyResponse(text, normalizedMode, language);
+            User dbUser = getDbUserIfNotGuest(loginUser);
+
+            String result = studyPageService.generateStudyResponse(
+                    dbUser,
+                    text,
+                    normalizedMode,
+                    language
+            );
 
             session.setAttribute("lastUploadedText", text);
             session.setAttribute("lastUploadedFilename", file.getOriginalFilename());
@@ -88,17 +142,6 @@ public class StudyPageController {
             session.setAttribute("studyLanguage", language);
             session.setAttribute("studyMode", mode);
             session.setAttribute("chatHistory", new ArrayList<ChatMessageDto>());
-
-            if (!user.isGuest()) {
-                String title = studyPageService.generateHistoryTitle(text, language);
-                historyService.saveHistory(
-                        user.getId(),
-                        normalizedMode,
-                        result,
-                        null,
-                        title
-                );
-            }
 
             redirectAttributes.addFlashAttribute("success", "Result generated successfully");
 
@@ -115,17 +158,21 @@ public class StudyPageController {
             HttpSession session,
             RedirectAttributes redirectAttributes
     ) {
-        UserSessionDto user = SessionUtil.getLoginUser(session);
+        UserSessionDto loginUser = SessionUtil.getLoginUser(session);
 
-        if (user == null) {
+        if (loginUser == null) {
             return "redirect:/login";
+        }
+
+        if (loginUser.isAdmin()) {
+            return "redirect:/admin";
         }
 
         String material = getStringSession(session, "lastUploadedText", "");
         String language = getStringSession(session, "studyLanguage", "English");
 
         if (material.isBlank()) {
-            redirectAttributes.addFlashAttribute("error", "Upload and generate study material first");
+            redirectAttributes.addFlashAttribute("error", "Generate study material first");
             return "redirect:/study";
         }
 
@@ -139,7 +186,14 @@ public class StudyPageController {
 
             chatHistory.add(new ChatMessageDto("user", question));
 
-            String answer = studyPageService.chatAboutMaterial(material, question, language);
+            User dbUser = getDbUserIfNotGuest(loginUser);
+
+            String answer = studyPageService.chatAboutMaterial(
+                    dbUser,
+                    material,
+                    question,
+                    language
+            );
 
             chatHistory.add(new ChatMessageDto("assistant", answer));
 
@@ -160,6 +214,15 @@ public class StudyPageController {
         session.removeAttribute("chatHistory");
 
         return "redirect:/study";
+    }
+
+    private User getDbUserIfNotGuest(UserSessionDto loginUser) {
+        if (loginUser == null || loginUser.isGuest()) {
+            return null;
+        }
+
+        return userRepository.findById(loginUser.getId())
+                .orElseThrow(() -> new RuntimeException("User not found"));
     }
 
     private String getStringSession(HttpSession session, String key, String defaultValue) {

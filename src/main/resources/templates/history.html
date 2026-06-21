@@ -2,55 +2,117 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>History | AI Study Assistant</title>
+    <title>History</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
-</head><script th:src="@{/js/main.js}"></script>
+</head>
 <body>
 
 <div class="app-layout">
     <div th:replace="~{fragments/sidebar :: sidebar(${user})}"></div>
 
     <main class="main-content">
-        <h1>📜 History</h1>
+        <h1>📚 Learning History</h1>
+        <p class="page-subtitle">
+            Review your previous study results and continue learning from saved materials.
+        </p>
 
-        <div th:if="${guestMessage}" class="warning-box" th:text="${guestMessage}"></div>
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
 
-        <div th:if="${historyItems != null and #lists.isEmpty(historyItems)}" class="info-box">
+        <div class="history-tabs">
+            <a th:href="@{/history(category='all')}"
+               th:classappend="${activeCategory == 'all'} ? 'active' : ''">
+                All
+            </a>
+
+            <a th:href="@{/history(category='study')}"
+               th:classappend="${activeCategory == 'study'} ? 'active' : ''">
+                Study
+            </a>
+
+            <a th:href="@{/history(category='chat')}"
+               th:classappend="${activeCategory == 'chat'} ? 'active' : ''">
+                Chats
+            </a>
+
+            <a th:href="@{/history(category='quiz')}"
+               th:classappend="${activeCategory == 'quiz'} ? 'active' : ''">
+                Quiz
+            </a>
+
+            <a th:href="@{/history(category='flashcards')}"
+               th:classappend="${activeCategory == 'flashcards'} ? 'active' : ''">
+                Flashcards
+            </a>
+
+            <a th:href="@{/history(category='study-plan')}"
+               th:classappend="${activeCategory == 'study-plan'} ? 'active' : ''">
+                Study Plan
+            </a>
+        </div>
+
+        <div th:if="${histories == null or #lists.isEmpty(histories)}" class="info-box">
             No history yet.
         </div>
 
-        <form th:action="@{/history/clear}"
-              method="post"
-              data-confirm="Delete all history?">
-            <button type="submit" class="danger-btn">Clear All History</button>
-        </form>
+        <section class="history-list">
+            <article th:each="history : ${histories}" class="history-card">
 
-        <div th:each="item : ${historyItems}" class="history-card">
-            <div class="history-header">
-                <h3 th:text="${item.title != null ? item.title : 'Untitled'}">Title</h3>
-                <span th:text="${item.date}">date</span>
-            </div>
+                <div class="history-card-header">
+                    <div>
+                        <span class="history-badge" th:text="${history.category}">Study</span>
+                        <h2 th:text="${history.title}">History title</h2>
 
-            <p>
-                <b>Type:</b>
-                <span th:text="${item.type}">type</span>
-            </p>
+                        <p class="history-meta">
+                            <span th:text="${history.date}">date</span>
+                            <span th:if="${history.language != null and !history.language.isBlank()}">
+                                |
+                                <span th:text="${history.language}">language</span>
+                            </span>
+                            <span th:if="${history.score != null}">
+                                |
+                                Score:
+                                <span th:text="${history.score}">0</span>
+                            </span>
+                        </p>
+                    </div>
 
-            <pre th:text="${item.content}">content</pre>
+                    <div class="history-actions">
+                        <form th:if="${history.resumable}"
+                              th:action="@{/history/{id}/continue(id=${history.id})}"
+                              method="post">
+                            <button type="submit" class="primary-btn small-btn">
+                                Continue Study
+                            </button>
+                        </form>
 
-            <p th:if="${item.score != null}">
-                <b>Score:</b>
-                <span th:text="${item.score}">score</span>
-            </p>
+                        <form th:action="@{/history/delete/{id}(id=${history.id})}"
+                              method="post"
+                              data-confirm="Delete this history?">
+                            <button type="submit" class="danger-btn small-btn">
+                                Delete
+                            </button>
+                        </form>
+                    </div>
+                </div>
 
-            <form th:action="@{/history/delete/{id}(id=${item.id})}"
-                  method="post"
-                  data-confirm="Delete this history item?">
-                <button type="submit" class="danger-btn small-btn">Delete</button>
-            </form>
-        </div>
+                <details class="history-details">
+                    <summary>Open saved result</summary>
+
+                    <div class="history-content">
+                        <pre th:text="${history.content}">content</pre>
+                    </div>
+                </details>
+
+                <p class="history-preview" th:text="${history.contentPreview}">
+                    preview
+                </p>
+
+            </article>
+        </section>
     </main>
 </div>
 
+<script th:src="@{/js/main.js}"></script>
 </body>
 </html>

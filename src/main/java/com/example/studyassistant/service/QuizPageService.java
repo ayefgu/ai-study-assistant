@@ -2,10 +2,8 @@ package com.example.studyassistant.service;
 
 import com.example.studyassistant.dto.QuizAttemptSessionDto;
 import com.example.studyassistant.dto.QuizQuestionDto;
-import com.example.studyassistant.entity.History;
 import com.example.studyassistant.entity.QuizAttemptDetail;
 import com.example.studyassistant.entity.User;
-import com.example.studyassistant.repository.HistoryRepository;
 import com.example.studyassistant.repository.QuizAttemptDetailRepository;
 import com.example.studyassistant.repository.UserRepository;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -19,24 +17,24 @@ public class QuizPageService {
 
     private final OpenAiService openAiService;
     private final UserRepository userRepository;
-    private final HistoryRepository historyRepository;
     private final QuizAttemptDetailRepository quizAttemptDetailRepository;
     private final StudyPageService studyPageService;
+    private final HistorySaveService historySaveService;
     private final ObjectMapper objectMapper;
 
     public QuizPageService(
             OpenAiService openAiService,
             UserRepository userRepository,
-            HistoryRepository historyRepository,
             QuizAttemptDetailRepository quizAttemptDetailRepository,
             StudyPageService studyPageService,
+            HistorySaveService historySaveService,
             ObjectMapper objectMapper
     ) {
         this.openAiService = openAiService;
         this.userRepository = userRepository;
-        this.historyRepository = historyRepository;
         this.quizAttemptDetailRepository = quizAttemptDetailRepository;
         this.studyPageService = studyPageService;
+        this.historySaveService = historySaveService;
         this.objectMapper = objectMapper;
     }
 
@@ -128,6 +126,14 @@ public class QuizPageService {
         int score = 0;
         List<QuizQuestionDto> quizData = activeQuiz.getQuizData();
 
+        if (quizData == null) {
+            quizData = new ArrayList<>();
+        }
+
+        if (selectedAnswers == null) {
+            selectedAnswers = new HashMap<>();
+        }
+
         for (int i = 0; i < quizData.size(); i++) {
             QuizQuestionDto question = quizData.get(i);
 
@@ -153,6 +159,14 @@ public class QuizPageService {
     }
 
     public void saveQuizAttemptIfUser(Long userId, QuizAttemptSessionDto activeQuiz) {
+        if (userId == null) {
+            return;
+        }
+
+        if (activeQuiz == null) {
+            throw new RuntimeException("Quiz session is empty");
+        }
+
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -161,13 +175,16 @@ public class QuizPageService {
                 activeQuiz.getLanguage()
         );
 
-        History history = new History();
-        history.setUser(user);
-        history.setType("quiz");
-        history.setContent("Quiz score: " + activeQuiz.getScore() + "/" + activeQuiz.getTotal());
-        history.setScore((double) activeQuiz.getScore());
-        history.setTitle(title);
-        historyRepository.save(history);
+        String reviewDetailsJson = buildReviewDetailsJson(activeQuiz);
+        String historyContent = buildQuizHistoryContent(activeQuiz);
+
+        historySaveService.saveHistory(
+                user,
+                "QUIZ",
+                title,
+                historyContent,
+                (double) activeQuiz.getPercent()
+        );
 
         QuizAttemptDetail detail = new QuizAttemptDetail();
         detail.setUser(user);
@@ -177,31 +194,100 @@ public class QuizPageService {
         detail.setScore(activeQuiz.getScore());
         detail.setTotal(activeQuiz.getTotal());
         detail.setPercent((double) activeQuiz.getPercent());
-        detail.setDetails(buildReviewDetailsJson(activeQuiz));
+        detail.setDetails(reviewDetailsJson);
 
         quizAttemptDetailRepository.save(detail);
+    }
+
+    private String buildQuizHistoryContent(QuizAttemptSessionDto activeQuiz) {
+        StringBuilder builder = new StringBuilder();
+
+        builder.append("Quiz Result\n");
+        builder.append("====================\n\n");
+
+        builder.append("Score: ")
+                .append(activeQuiz.getScore())
+                .append("/")
+                .append(activeQuiz.getTotal())
+                .append(" (")
+                .append(activeQuiz.getPercent())
+                .append("%)")
+                .append("\n");
+
+        builder.append("Difficulty: ")
+                .append(activeQuiz.getDifficulty() == null ? "Unknown" : activeQuiz.getDifficulty())
+                .append("\n");
+
+        builder.append("Language: ")
+                .append(activeQuiz.getLanguage() == null ? "Unknown" : activeQuiz.getLanguage())
+                .append("\n\n");
+
+        builder.append("Questions Review\n");
+        builder.append("--------------------\n\n");
+
+        List<QuizQuestionDto> quizData = activeQuiz.getQuizData() == null
+                ? new ArrayList<>()
+                : activeQuiz.getQuizData();
+
+        Map<Integer, String> answers = activeQuiz.getAnswers() == null
+                ? new HashMap<>()
+                : activeQuiz.getAnswers();
+
+        for (int i = 0; i < quizData.size(); i++) {
+            QuizQuestionDto q = quizData.get(i);
+
+            String selected = answers.get(i);
+            String correctLetter = q.getAnswer();
+            String correctOption = findCorrectOption(q, correctLetter);
+            boolean isCorrect = selected != null && correctLetter != null && selected.startsWith(correctLetter);
+
+            builder.append("Q").append(i + 1).append(". ")
+                    .append(q.getQuestion() == null ? "" : q.getQuestion())
+                    .append("\n");
+
+            if (q.getOptions() != null) {
+                for (String option : q.getOptions()) {
+                    builder.append(option).append("\n");
+                }
+            }
+
+            builder.append("Selected answer: ")
+                    .append(selected == null ? "No answer" : selected)
+                    .append("\n");
+
+            builder.append("Correct answer: ")
+                    .append(correctOption.isBlank() ? correctLetter : correctOption)
+                    .append("\n");
+
+            builder.append("Result: ")
+                    .append(isCorrect ? "Correct" : "Wrong")
+                    .append("\n");
+
+            builder.append("Explanation: ")
+                    .append(q.getExplanation() == null ? "" : q.getExplanation())
+                    .append("\n\n");
+        }
+
+        return builder.toString();
     }
 
     private String buildReviewDetailsJson(QuizAttemptSessionDto activeQuiz) {
         List<Map<String, Object>> details = new ArrayList<>();
 
-        for (int i = 0; i < activeQuiz.getQuizData().size(); i++) {
-            QuizQuestionDto q = activeQuiz.getQuizData().get(i);
+        List<QuizQuestionDto> quizData = activeQuiz.getQuizData() == null
+                ? new ArrayList<>()
+                : activeQuiz.getQuizData();
 
-            String selected = activeQuiz.getAnswers().get(i);
+        Map<Integer, String> answers = activeQuiz.getAnswers() == null
+                ? new HashMap<>()
+                : activeQuiz.getAnswers();
+
+        for (int i = 0; i < quizData.size(); i++) {
+            QuizQuestionDto q = quizData.get(i);
+
+            String selected = answers.get(i);
             String correctLetter = q.getAnswer();
-
-            String correctOption = "";
-
-            if (q.getOptions() != null) {
-                for (String option : q.getOptions()) {
-                    if (correctLetter != null && option.startsWith(correctLetter)) {
-                        correctOption = option;
-                        break;
-                    }
-                }
-            }
-
+            String correctOption = findCorrectOption(q, correctLetter);
             boolean isCorrect = selected != null && correctLetter != null && selected.startsWith(correctLetter);
 
             Map<String, Object> item = new LinkedHashMap<>();
@@ -220,6 +306,20 @@ public class QuizPageService {
         } catch (Exception e) {
             return "[]";
         }
+    }
+
+    private String findCorrectOption(QuizQuestionDto question, String correctLetter) {
+        if (question == null || question.getOptions() == null || correctLetter == null) {
+            return "";
+        }
+
+        for (String option : question.getOptions()) {
+            if (option != null && option.startsWith(correctLetter)) {
+                return option;
+            }
+        }
+
+        return correctLetter;
     }
 
     private String extractJsonArray(String raw) {

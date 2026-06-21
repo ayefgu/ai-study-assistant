@@ -28,6 +28,7 @@ public class FlashcardsPageService {
     private final FlashcardRepository flashcardRepository;
     private final FlashcardsAttemptDetailRepository flashcardsAttemptDetailRepository;
     private final StudyPageService studyPageService;
+    private final HistorySaveService historySaveService;
     private final ObjectMapper objectMapper;
 
     public FlashcardsPageService(
@@ -37,6 +38,7 @@ public class FlashcardsPageService {
             FlashcardRepository flashcardRepository,
             FlashcardsAttemptDetailRepository flashcardsAttemptDetailRepository,
             StudyPageService studyPageService,
+            HistorySaveService historySaveService,
             ObjectMapper objectMapper
     ) {
         this.openAiService = openAiService;
@@ -45,6 +47,7 @@ public class FlashcardsPageService {
         this.flashcardRepository = flashcardRepository;
         this.flashcardsAttemptDetailRepository = flashcardsAttemptDetailRepository;
         this.studyPageService = studyPageService;
+        this.historySaveService = historySaveService;
         this.objectMapper = objectMapper;
     }
 
@@ -191,6 +194,9 @@ public class FlashcardsPageService {
                 activeSet.getLanguage()
         );
 
+        String detailsJson = buildReviewDetailsJson(activeSet);
+        String historyContent = buildFlashcardsHistoryContent(activeSet);
+
         FlashcardsAttemptDetail detail = new FlashcardsAttemptDetail();
         detail.setUser(user);
         detail.setTopicTitle(title);
@@ -198,17 +204,79 @@ public class FlashcardsPageService {
         detail.setTotalCards(activeSet.getTotalCards());
         detail.setKnownCount(activeSet.getKnownCount());
         detail.setLearningCount(activeSet.getLearningCount());
-        detail.setDetails(buildReviewDetailsJson(activeSet));
+        detail.setDetails(detailsJson);
 
         flashcardsAttemptDetailRepository.save(detail);
 
+        historySaveService.saveHistory(
+                user,
+                "FLASHCARDS",
+                title,
+                historyContent,
+                null
+        );
+
         activeSet.setSavedToDb(true);
+    }
+
+    private String buildFlashcardsHistoryContent(FlashcardsSessionDto activeSet) {
+        StringBuilder builder = new StringBuilder();
+
+        builder.append("Flashcards Review\n");
+        builder.append("====================\n\n");
+
+        builder.append("Total cards: ")
+                .append(activeSet.getTotalCards())
+                .append("\n");
+
+        builder.append("Known cards: ")
+                .append(activeSet.getKnownCount())
+                .append("\n");
+
+        builder.append("Learning cards: ")
+                .append(activeSet.getLearningCount())
+                .append("\n");
+
+        builder.append("Language: ")
+                .append(activeSet.getLanguage() == null ? "Unknown" : activeSet.getLanguage())
+                .append("\n\n");
+
+        builder.append("Cards\n");
+        builder.append("--------------------\n\n");
+
+        List<FlashcardDto> cards = activeSet.getCards() == null
+                ? new ArrayList<>()
+                : activeSet.getCards();
+
+        for (int i = 0; i < cards.size(); i++) {
+            FlashcardDto card = cards.get(i);
+
+            builder.append("Card ").append(i + 1).append("\n");
+
+            builder.append("Front: ")
+                    .append(card.getFront() == null ? "" : card.getFront())
+                    .append("\n");
+
+            builder.append("Back: ")
+                    .append(card.getBack() == null ? "" : card.getBack())
+                    .append("\n");
+
+            builder.append("Status: ")
+                    .append(card.getStatus() == null ? "new" : card.getStatus())
+                    .append("\n\n");
+        }
+
+        return builder.toString();
     }
 
     private String buildReviewDetailsJson(FlashcardsSessionDto activeSet) {
         List<Map<String, Object>> details = new ArrayList<>();
 
-        for (FlashcardDto card : activeSet.getCards()) {
+        List<FlashcardDto> cards = activeSet.getCards() == null
+                ? new ArrayList<>()
+                : activeSet.getCards();
+
+        for (FlashcardDto card : cards) {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("front", card.getFront());
             item.put("back", card.getBack());

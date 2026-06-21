@@ -21,6 +21,47 @@
           enctype="multipart/form-data"
           class="section-card">
 
+      <section class="topic-study-card">
+        <div class="topic-study-header">
+          <div class="topic-icon">💬</div>
+
+          <div>
+            <h2>Ask AI by Topic</h2>
+            <p>
+              Write any study topic and AI will create study material for you.
+              You do not need to upload a file.
+            </p>
+          </div>
+        </div>
+
+        <form th:action="@{/study/topic}" method="post" class="topic-study-form">
+
+          <div class="form-group">
+            <label>Study Topic</label>
+            <textarea name="topic"
+                      rows="3"
+                      placeholder="Example: Explain Java Spring Boot for beginners"
+                      required></textarea>
+          </div>
+
+          <div class="topic-bottom-row">
+            <div class="form-group">
+              <label>Output Language</label>
+              <select name="language">
+                <option value="English" th:selected="${selectedLanguage == 'English'}">English</option>
+                <option value="Korean" th:selected="${selectedLanguage == 'Korean'}">Korean</option>
+                <option value="Russian" th:selected="${selectedLanguage == 'Russian'}">Russian</option>
+                <option value="Uzbek" th:selected="${selectedLanguage == 'Uzbek'}">Uzbek</option>
+              </select>
+            </div>
+
+            <button type="submit" class="primary-btn topic-generate-btn">
+              Generate
+            </button>
+          </div>
+        </form>
+      </section>
+
       <label>Upload File</label>
       <input type="file" name="file" accept=".txt,.pdf" required>
 

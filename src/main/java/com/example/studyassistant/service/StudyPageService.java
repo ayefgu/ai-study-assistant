@@ -1,17 +1,79 @@
 package com.example.studyassistant.service;
 
+import com.example.studyassistant.entity.User;
 import org.springframework.stereotype.Service;
 
 @Service
 public class StudyPageService {
 
     private final OpenAiService openAiService;
+    private final HistorySaveService historySaveService;
 
-    public StudyPageService(OpenAiService openAiService) {
+    public StudyPageService(
+            OpenAiService openAiService,
+            HistorySaveService historySaveService
+    ) {
         this.openAiService = openAiService;
+        this.historySaveService = historySaveService;
     }
 
-    public String generateStudyResponse(String text, String mode, String language) {
+    public String generateStudyByTopic(User user, String topic, String language) {
+        if (topic == null || topic.isBlank()) {
+            throw new RuntimeException("Write a study topic first");
+        }
+
+        String safeTopic = topic.trim();
+
+        String prompt = """
+                You are an AI study assistant.
+
+                The student wants to study this topic:
+                %s
+
+                Write a complete study material in %s.
+
+                Requirements:
+                - Explain the topic clearly from the beginning
+                - Make it beginner-friendly
+                - Include key concepts
+                - Include important terms
+                - Include examples
+                - Include a short summary
+                - Include what the student should memorize
+                - Include 3 practice questions at the end
+                - Do not make it too short
+                - Write like a teacher helping a student study
+                """.formatted(safeTopic, language);
+
+        String result = openAiService.generateText(prompt);
+
+        if (user != null) {
+            String title = generateHistoryTitle(safeTopic, language);
+
+            String resumableMaterial = """
+                    Topic:
+                    %s
+
+                    Study Material:
+                    %s
+                    """.formatted(safeTopic, result);
+
+            historySaveService.saveHistory(
+                    user,
+                    "STUDY_TOPIC",
+                    title,
+                    result,
+                    null,
+                    resumableMaterial,
+                    language,
+                    "topic"
+            );
+        }
+
+        return result;
+    }
+
+    public String generateStudyResponse(User user, String text, String mode, String language) {
         String option = mode == null ? "custom" : mode.toLowerCase();
 
         String prompt;
@@ -78,10 +140,31 @@ public class StudyPageService {
                     """.formatted(language, text);
         }
 
-        return openAiService.generateText(prompt);
+        String result = openAiService.generateText(prompt);
+
+        if (user != null) {
+            String title = generateHistoryTitle(text, language);
+
+            historySaveService.saveHistory(
+                    user,
+                    "STUDY",
+                    title,
+                    result,
+                    null,
+                    text,
+                    language,
+                    option
+            );
+        }
+
+        return result;
     }
 
-    public String chatAboutMaterial(String material, String question, String language) {
+    public String generateStudyResponse(String text, String mode, String language) {
+        return generateStudyResponse(null, text, mode, language);
+    }
+
+    public String chatAboutMaterial(User user, String material, String question, String language) {
         String prompt = """
                 You are helping a student study.
                 
@@ -95,7 +178,28 @@ public class StudyPageService {
                 Use the same selected output language consistently.
                 """.formatted(material, question, language);
 
-        return openAiService.generateText(prompt);
+        String result = openAiService.generateText(prompt);
+
+        if (user != null) {
+            String title = generateHistoryTitle(question, language);
+
+            historySaveService.saveHistory(
+                    user,
+                    "STUDY_CHAT",
+                    title,
+                    "Question:\n" + question + "\n\nAnswer:\n" + result,
+                    null,
+                    material,
+                    language,
+                    "chat"
+            );
+        }
+
+        return result;
+    }
+
+    public String chatAboutMaterial(String material, String question, String language) {
+        return chatAboutMaterial(null, material, question, language);
     }
 
     public String generateHistoryTitle(String text, String language) {
