@@ -58,7 +58,7 @@ public class StudyPageService {
                     %s
                     """.formatted(safeTopic, result);
 
-            historySaveService.saveHistory(
+            saveHistorySafely(
                     user,
                     "STUDY_TOPIC",
                     title,
@@ -145,7 +145,7 @@ public class StudyPageService {
         if (user != null) {
             String title = generateHistoryTitle(text, language);
 
-            historySaveService.saveHistory(
+            saveHistorySafely(
                     user,
                     "STUDY",
                     title,
@@ -165,6 +165,10 @@ public class StudyPageService {
     }
 
     public String chatAboutMaterial(User user, String material, String question, String language) {
+        if (question == null || question.isBlank()) {
+            throw new RuntimeException("Write a question first");
+        }
+
         String prompt = """
                 You are helping a student study.
                 
@@ -183,7 +187,7 @@ public class StudyPageService {
         if (user != null) {
             String title = generateHistoryTitle(question, language);
 
-            historySaveService.saveHistory(
+            saveHistorySafely(
                     user,
                     "STUDY_CHAT",
                     title,
@@ -205,6 +209,10 @@ public class StudyPageService {
     public String generateHistoryTitle(String text, String language) {
         String safeText = text == null ? "" : text.substring(0, Math.min(text.length(), 1000));
 
+        if (safeText.isBlank()) {
+            return "Untitled";
+        }
+
         String prompt = """
                 Create a very short title for this study content.
                 
@@ -220,10 +228,33 @@ public class StudyPageService {
                 %s
                 """.formatted(language, safeText);
 
-        String title = openAiService.generateText(prompt)
+        try {
+            String title = openAiService.generateText(prompt)
+                    .replace("\n", " ")
+                    .replace("\"", "")
+                    .replace("'", "")
+                    .trim();
+
+            if (title.length() > 80) {
+                title = title.substring(0, 80).trim();
+            }
+
+            return title.isBlank() ? createFallbackTitle(safeText) : title;
+
+        } catch (Exception e) {
+            return createFallbackTitle(safeText);
+        }
+    }
+
+    private String createFallbackTitle(String text) {
+        if (text == null || text.isBlank()) {
+            return "Untitled";
+        }
+
+        String title = text
                 .replace("\n", " ")
-                .replace("\"", "")
-                .replace("'", "")
+                .replace("\r", " ")
+                .replaceAll("\\s+", " ")
                 .trim();
 
         if (title.length() > 80) {
@@ -231,6 +262,32 @@ public class StudyPageService {
         }
 
         return title.isBlank() ? "Untitled" : title;
+    }
+
+    private void saveHistorySafely(
+            User user,
+            String type,
+            String title,
+            String content,
+            Double score,
+            String sourceText,
+            String language,
+            String mode
+    ) {
+        try {
+            historySaveService.saveHistory(
+                    user,
+                    type,
+                    title,
+                    content,
+                    score,
+                    sourceText,
+                    language,
+                    mode
+            );
+        } catch (Exception e) {
+            System.err.println("History save failed: " + e.getMessage());
+        }
     }
 
     public String normalizeMode(String mode) {

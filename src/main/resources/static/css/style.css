@@ -1030,3 +1030,22 @@ pre {
     max-width: 1200px;
     margin: 0 auto;
 }
+.study-upload-form {
+    display: grid;
+    gap: 14px;
+}
+
+.study-upload-form input[type="file"],
+.study-upload-form select {
+    width: 100%;
+    border: 1px solid #d1d5db;
+    border-radius: 14px;
+    padding: 13px 14px;
+    font-size: 15px;
+    background: #f9fafb;
+}
+
+.study-upload-form label {
+    font-weight: 800;
+    color: #111827;
+}

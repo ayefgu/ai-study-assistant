@@ -60,8 +60,8 @@ public class StudyPageController {
 
     @PostMapping("/topic")
     public String generateByTopic(
-            @RequestParam("topic") String topic,
-            @RequestParam("language") String language,
+            @RequestParam(value = "topic", required = false) String topic,
+            @RequestParam(value = "language", required = false, defaultValue = "English") String language,
             HttpSession session,
             RedirectAttributes redirectAttributes
     ) {
@@ -73,6 +73,11 @@ public class StudyPageController {
 
         if (loginUser.isAdmin()) {
             return "redirect:/admin";
+        }
+
+        if (topic == null || topic.isBlank()) {
+            redirectAttributes.addFlashAttribute("error", "Write a study topic first");
+            return "redirect:/study";
         }
 
         try {
@@ -101,10 +106,10 @@ public class StudyPageController {
     }
 
     @PostMapping("/generate")
-    public String generate(
-            @RequestParam("file") MultipartFile file,
-            @RequestParam("language") String language,
-            @RequestParam("mode") String mode,
+    public String generateByFile(
+            @RequestParam(value = "file", required = false) MultipartFile file,
+            @RequestParam(value = "language", required = false, defaultValue = "English") String language,
+            @RequestParam(value = "mode", required = false, defaultValue = "explanation") String mode,
             HttpSession session,
             RedirectAttributes redirectAttributes
     ) {
@@ -116,6 +121,11 @@ public class StudyPageController {
 
         if (loginUser.isAdmin()) {
             return "redirect:/admin";
+        }
+
+        if (file == null || file.isEmpty()) {
+            redirectAttributes.addFlashAttribute("error", "Choose a TXT or PDF file first");
+            return "redirect:/study";
         }
 
         try {
@@ -154,7 +164,7 @@ public class StudyPageController {
 
     @PostMapping("/chat")
     public String chat(
-            @RequestParam("question") String question,
+            @RequestParam(value = "question", required = false) String question,
             HttpSession session,
             RedirectAttributes redirectAttributes
     ) {

@@ -16,81 +16,107 @@
     <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
     <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
 
-    <form th:action="@{/study/generate}"
-          method="post"
-          enctype="multipart/form-data"
-          class="section-card">
+    <!-- 1. Ask AI by Topic -->
+    <section class="topic-study-card">
+      <div class="topic-study-header">
+        <div class="topic-icon">💬</div>
 
-      <section class="topic-study-card">
-        <div class="topic-study-header">
-          <div class="topic-icon">💬</div>
+        <div>
+          <h2>Ask AI by Topic</h2>
+          <p>
+            Write any study topic and AI will create study material for you.
+            You do not need to upload a file.
+          </p>
+        </div>
+      </div>
 
-          <div>
-            <h2>Ask AI by Topic</h2>
-            <p>
-              Write any study topic and AI will create study material for you.
-              You do not need to upload a file.
-            </p>
-          </div>
+      <form th:action="@{/study/topic}" method="post" class="topic-study-form">
+        <div class="form-group">
+          <label>Study Topic</label>
+          <textarea name="topic"
+                    rows="3"
+                    placeholder="Example: Explain Java Spring Boot for beginners"
+                    required></textarea>
         </div>
 
-        <form th:action="@{/study/topic}" method="post" class="topic-study-form">
-
+        <div class="topic-bottom-row">
           <div class="form-group">
-            <label>Study Topic</label>
-            <textarea name="topic"
-                      rows="3"
-                      placeholder="Example: Explain Java Spring Boot for beginners"
-                      required></textarea>
+            <label>Output Language</label>
+            <select name="language">
+              <option value="English" th:selected="${selectedLanguage == 'English'}">English</option>
+              <option value="Korean" th:selected="${selectedLanguage == 'Korean'}">Korean</option>
+              <option value="Russian" th:selected="${selectedLanguage == 'Russian'}">Russian</option>
+              <option value="Uzbek" th:selected="${selectedLanguage == 'Uzbek'}">Uzbek</option>
+            </select>
           </div>
 
-          <div class="topic-bottom-row">
-            <div class="form-group">
-              <label>Output Language</label>
-              <select name="language">
-                <option value="English" th:selected="${selectedLanguage == 'English'}">English</option>
-                <option value="Korean" th:selected="${selectedLanguage == 'Korean'}">Korean</option>
-                <option value="Russian" th:selected="${selectedLanguage == 'Russian'}">Russian</option>
-                <option value="Uzbek" th:selected="${selectedLanguage == 'Uzbek'}">Uzbek</option>
-              </select>
-            </div>
+          <button type="submit" class="primary-btn topic-generate-btn">
+            Generate
+          </button>
+        </div>
+      </form>
+    </section>
 
-            <button type="submit" class="primary-btn topic-generate-btn">
-              Generate
-            </button>
-          </div>
-        </form>
-      </section>
+    <!-- 2. Study from File -->
+    <section class="section-card">
+      <h2>📄 Study from File</h2>
+      <p class="page-subtitle">
+        Upload TXT or PDF file and AI will help you study from that material.
+      </p>
 
-      <label>Upload File</label>
-      <input type="file" name="file" accept=".txt,.pdf" required>
+      <form th:action="@{/study/generate}"
+            method="post"
+            enctype="multipart/form-data"
+            class="study-upload-form">
 
-      <label>Language</label>
-      <select name="language">
-        <option value="English" th:selected="${selectedLanguage == 'English'}">English</option>
-        <option value="Russian" th:selected="${selectedLanguage == 'Russian'}">Russian</option>
-        <option value="Korean" th:selected="${selectedLanguage == 'Korean'}">Korean</option>
-        <option value="Spanish" th:selected="${selectedLanguage == 'Spanish'}">Spanish</option>
-        <option value="German" th:selected="${selectedLanguage == 'German'}">German</option>
-      </select>
+        <label>Upload File</label>
+        <input type="file"
+               name="file"
+               accept=".txt,.pdf"
+               required>
 
-      <label>Study Mode</label>
-      <select name="mode">
-        <option value="Translate" th:selected="${selectedMode == 'Translate'}">Translate</option>
-        <option value="Explanation" th:selected="${selectedMode == 'Explanation'}">Explanation</option>
-        <option value="Summarize" th:selected="${selectedMode == 'Summarize'}">Summarize</option>
-        <option value="Key Points" th:selected="${selectedMode == 'Key Points'}">Key Points</option>
-      </select>
+        <label>Language</label>
+        <select name="language">
+          <option value="English" th:selected="${selectedLanguage == 'English'}">English</option>
+          <option value="Korean" th:selected="${selectedLanguage == 'Korean'}">Korean</option>
+          <option value="Russian" th:selected="${selectedLanguage == 'Russian'}">Russian</option>
+          <option value="Uzbek" th:selected="${selectedLanguage == 'Uzbek'}">Uzbek</option>
+        </select>
 
-      <button type="submit" class="primary-btn">Generate</button>
-    </form>
+        <label>Study Mode</label>
+        <select name="mode">
+          <option value="translate"
+                  th:selected="${selectedMode == 'translate' or selectedMode == 'Translate'}">
+            Translate
+          </option>
+          <option value="explanation"
+                  th:selected="${selectedMode == 'explanation' or selectedMode == 'Explanation'}">
+            Explanation
+          </option>
+          <option value="summarize"
+                  th:selected="${selectedMode == 'summarize' or selectedMode == 'Summarize'}">
+            Summarize
+          </option>
+          <option value="keypoints"
+                  th:selected="${selectedMode == 'keypoints' or selectedMode == 'Key Points'}">
+            Key Points
+          </option>
+        </select>
 
-    <form th:action="@{/study/reset}" method="post">
+        <button type="submit" class="primary-btn">
+          Generate from File
+        </button>
+      </form>
+    </section>
+
+    <!-- Reset -->
+    <form th:action="@{/study/reset}" method="post" class="reset-form">
       <button type="submit" class="secondary-btn">Reset</button>
     </form>
 
+    <!-- Analysis -->
     <div th:if="${lastUploadedText != null and !#strings.isEmpty(lastUploadedText)}">
-      <h2>📂 File Analysis</h2>
+      <h2>📂 Material Analysis</h2>
 
       <div class="metric-grid">
         <div class="metric-card">
@@ -105,11 +131,12 @@
       </div>
 
       <details class="section-card">
-        <summary>Preview Extracted Text</summary>
+        <summary>Preview Study Material</summary>
         <pre th:text="${#strings.abbreviate(lastUploadedText, 2000)}">preview</pre>
       </details>
     </div>
 
+    <!-- Result + Chat -->
     <div th:if="${lastResult != null and !#strings.isEmpty(lastResult)}">
       <h2>📄 Result</h2>
 
